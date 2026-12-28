@@ -1,0 +1,353 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPaymentMethod(m) {
+      return m in ['MTN MoMo', 'Airtel Money', 'Cash', 'Bank Transfer'];
+    }
+
+    function isValidFulfillmentStatus(s) {
+      return s in ['Pending', 'In Production', 'Ready', 'Delivered'];
+    }
+
+    function isValidDeliveryMode(d) {
+      return d in ['kampala', 'pickup', 'upcountry'];
+    }
+
+    function isValidExpenseCategory(c) {
+      return c in [
+        'Wood & Frames',
+        'Canvas & Ink',
+        'Delivery / Boda',
+        'Packaging & Hardware',
+        'Marketing',
+        'Rent & Utilities',
+        'Other'
+      ];
+    }
+
+    function isValidNumber(n, maxVal) {
+      return (n is int || n is float) && n >= 0 && n <= maxVal;
+    }
+
+    // ---- Entity Validation Blueprints (no existing()/diff() inside!) ----
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'displayName',
+        'email',
+        'serverCreatedAt',
+        'serverUpdatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'displayName',
+        'email',
+        'serverCreatedAt',
+        'serverUpdatedAt'
+      ])
+      && data.ownerId == request.auth.uid
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && data.displayName is string && data.displayName.size() <= 120
+      && data.email is string && data.email.size() <= 200
+      && data.serverCreatedAt is timestamp
+      && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidItemsList(items) {
+      return items is list
+      && items.size() >= 1
+      && items.size() <= 30
+      && items[0] is map
+      && items[0].keys().hasAll(['id', 'label', 'widthCm', 'heightCm', 'orientation', 'category', 'unitPrice', 'quantity', 'isCustom'])
+      && items[0].id is string && items[0].id.size() <= 128
+      && items[0].label is string && items[0].label.size() <= 100
+      && isValidNumber(items[0].unitPrice, 1000000000)
+      && isValidNumber(items[0].quantity, 10000);
+    }
+
+    function isValidPaymentsList(payments) {
+      return payments is list
+      && payments.size() <= 30
+      && (
+        payments.size() == 0
+        || (
+          payments[0] is map
+          && payments[0].keys().hasAll(['id', 'amount', 'method', 'date'])
+          && payments[0].id is string && payments[0].id.size() <= 128
+          && isValidNumber(payments[0].amount, 1000000000)
+          && isValidPaymentMethod(payments[0].method)
+          && payments[0].date is string && payments[0].date.size() <= 40
+        )
+      );
+    }
+
+    function isValidOrder(data, userId, orderId) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'orderNumber',
+        'createdAt',
+        'customerName',
+        'customerPhone',
+        'customerLocation',
+        'items',
+        'subtotal',
+        'discount',
+        'deliveryMode',
+        'deliveryFee',
+        'freeDeliveryApplied',
+        'total',
+        'payments',
+        'fulfillmentStatus',
+        'notes',
+        'dueDate',
+        'serverCreatedAt',
+        'serverUpdatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'orderNumber',
+        'createdAt',
+        'customerName',
+        'customerPhone',
+        'customerLocation',
+        'items',
+        'subtotal',
+        'discount',
+        'deliveryMode',
+        'deliveryFee',
+        'freeDeliveryApplied',
+        'total',
+        'payments',
+        'fulfillmentStatus',
+        'notes',
+        'dueDate',
+        'serverCreatedAt',
+        'serverUpdatedAt'
+      ])
+      && data.id == orderId
+      && isValidId(data.id)
+      && data.ownerId == request.auth.uid
+      && data.ownerId == userId
+      && data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 40
+      && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
+      && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 140
+      && data.customerPhone is string && data.customerPhone.size() <= 40
+      && data.customerLocation is string && data.customerLocation.size() <= 180
+      && isValidItemsList(data.items)
+      && isValidNumber(data.subtotal, 1000000000)
+      && isValidNumber(data.discount, 1000000000)
+      && isValidDeliveryMode(data.deliveryMode)
+      && isValidNumber(data.deliveryFee, 100000000)
+      && data.freeDeliveryApplied is bool
+      && isValidNumber(data.total, 1000000000)
+      && isValidPaymentsList(data.payments)
+      && isValidFulfillmentStatus(data.fulfillmentStatus)
+      && data.notes is string && data.notes.size() <= 1000
+      && data.dueDate is string && data.dueDate.size() <= 20
+      && data.serverCreatedAt is timestamp
+      && data.serverUpdatedAt is timestamp;
+    }
+
+    function isValidExpense(data, userId, expenseId) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'date',
+        'category',
+        'description',
+        'amount',
+        'method',
+        'vendor',
+        'serverCreatedAt',
+        'serverUpdatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'date',
+        'category',
+        'description',
+        'amount',
+        'method',
+        'vendor',
+        'serverCreatedAt',
+        'serverUpdatedAt'
+      ])
+      && data.id == expenseId
+      && isValidId(data.id)
+      && data.ownerId == request.auth.uid
+      && data.ownerId == userId
+      && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+      && isValidExpenseCategory(data.category)
+      && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
+      && isValidNumber(data.amount, 1000000000)
+      && isValidPaymentMethod(data.method)
+      && data.vendor is string && data.vendor.size() <= 140
+      && data.serverCreatedAt is timestamp
+      && data.serverUpdatedAt is timestamp;
+    }
+
+    // ---- Users (Private Owner Root) ----
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().serverCreatedAt == request.time
+        && incoming().serverUpdatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().serverCreatedAt == existing().serverCreatedAt
+        && incoming().serverUpdatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'serverUpdatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      // ---- Orders Subcollection ----
+      match /orders/{orderId} {
+        allow get: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isVerifiedUser()
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && isValidOrder(incoming(), userId, orderId)
+          && incoming().serverCreatedAt == request.time
+          && incoming().serverUpdatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && isValidOrder(incoming(), userId, orderId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().serverCreatedAt == existing().serverCreatedAt
+          && incoming().serverUpdatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['fulfillmentStatus', 'serverUpdatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['payments', 'serverUpdatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'orderNumber',
+              'createdAt',
+              'customerName',
+              'customerPhone',
+              'customerLocation',
+              'items',
+              'subtotal',
+              'discount',
+              'deliveryMode',
+              'deliveryFee',
+              'freeDeliveryApplied',
+              'total',
+              'payments',
+              'fulfillmentStatus',
+              'notes',
+              'dueDate',
+              'serverUpdatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // ---- Expenses Subcollection ----
+      match /expenses/{expenseId} {
+        allow get: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isVerifiedUser()
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isOwner(userId)
+          && isValidExpense(incoming(), userId, expenseId)
+          && incoming().serverCreatedAt == request.time
+          && incoming().serverUpdatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isOwner(userId)
+          && isValidExpense(incoming(), userId, expenseId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().serverCreatedAt == existing().serverCreatedAt
+          && incoming().serverUpdatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date',
+            'category',
+            'description',
+            'amount',
+            'method',
+            'vendor',
+            'serverUpdatedAt'
+          ]);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(expenseId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

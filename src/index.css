@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-canvas: #FFFFFF;
+  --color-surface: #F6F6F7;
+  --color-surface-strong: #ECEEF0;
+  --color-ink: #0D0D10;
+  --color-muted: #6B707A;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FFFFFF;
+    color: #0D0D10;
+    color-scheme: light;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #FFFFFF;
+    color: #0D0D10;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+.mono-btn-primary {
+  background: #0D0D10;
+  color: #FFFFFF;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mono-btn-primary:hover {
+  background: #232329;
+}
+
+.mono-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.mono-btn-secondary {
+  background: #F4F5F7;
+  color: #0D0D10;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mono-btn-secondary:hover {
+  background: #E7E9ED;
+}
+
+.mono-btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .foliar-print-ticket,
+  .foliar-print-ticket * {
+    visibility: visible;
+  }
+
+  .foliar-print-ticket {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99999 !important;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px !important;
+    border-radius: 0 !important;
+    background: #E5E7EC !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

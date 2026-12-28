@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner profile document anchoring cloud-synced studio records.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "serverCreatedAt", "serverUpdatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Custom wood-framed canvas print order with line items, payments, delivery details, and optional due date.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "customerLocation": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 30 framed canvas items."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "discount": {
+          "type": "number"
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": ["kampala", "pickup", "upcountry"]
+        },
+        "deliveryFee": {
+          "type": "number"
+        },
+        "freeDeliveryApplied": {
+          "type": "boolean"
+        },
+        "total": {
+          "type": "number"
+        },
+        "payments": {
+          "type": "array",
+          "description": "Bounded list of up to 30 payment entries."
+        },
+        "fulfillmentStatus": {
+          "type": "string",
+          "enum": ["Pending", "In Production", "Ready", "Delivered"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "orderNumber",
+        "createdAt",
+        "customerName",
+        "customerPhone",
+        "customerLocation",
+        "items",
+        "subtotal",
+        "discount",
+        "deliveryMode",
+        "deliveryFee",
+        "freeDeliveryApplied",
+        "total",
+        "payments",
+        "fulfillmentStatus",
+        "notes",
+        "dueDate",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Studio operating expense entry in UGX.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Wood & Frames",
+            "Canvas & Ink",
+            "Delivery / Boda",
+            "Packaging & Hardware",
+            "Marketing",
+            "Rent & Utilities",
+            "Other"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "amount": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["MTN MoMo", "Airtel Money", "Cash", "Bank Transfer"]
+        },
+        "vendor": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "date",
+        "category",
+        "description",
+        "amount",
+        "method",
+        "vendor",
+        "serverCreatedAt",
+        "serverUpdatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profile root (owner-only read/write)."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Private orders owned by the signed-in user."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Private expenses owned by the signed-in user."
+    }
+  }
+}

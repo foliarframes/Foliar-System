@@ -1,0 +1,6 @@
+{
+  "name": "Foliar Studio",
+  "description": "Order ledger, catalog pricing, expense tracking, WhatsApp receipts, and analytics for Foliar custom wood-framed canvas prints in Kampala, Uganda (UGX).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
